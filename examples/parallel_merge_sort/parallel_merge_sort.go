@@ -14,28 +14,8 @@ import (
 )
 
 // merge sorted src to sorted dest
-func mergeInto(dest, src []int) []int {
-	size := len(dest) + len(src)
-	tmp := make([]int, 0, size)
-	i, j := 0, 0
-	for i < len(dest) && j < len(src) {
-		if dest[i] < src[j] {
-			tmp = append(tmp, dest[i])
-			i++
-		} else {
-			tmp = append(tmp, src[j])
-			j++
-		}
-	}
+func mergeInto(dest, src []int) []int { _ = "STUB: not implemented"; return nil }
 
-	if i < len(dest) {
-		tmp = append(tmp, dest[i:]...)
-	} else {
-		tmp = append(tmp, src[j:]...)
-	}
-
-	return tmp
-}
 func main() {
 	pprof := utils.NewPprofUtils(utils.CPU, "./out.prof")
 	pprof.StartProfile()

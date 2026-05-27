@@ -1,10 +1,8 @@
 package gotaskflow
 
 import (
-	"strconv"
 	"sync"
 	"sync/atomic"
-	"time"
 )
 
 const (
@@ -35,66 +33,24 @@ type innerNode struct {
 	priority    TaskPriority
 }
 
-func (n *innerNode) recyclable() bool {
-	return n.joinCounter.Load() == 0
-}
+func (n *innerNode) recyclable() bool { _ = "STUB: not implemented"; return false }
 
-func (n *innerNode) ref() {
-	n.joinCounter.Add(1)
-}
+func (n *innerNode) ref() { _ = "STUB: not implemented"; return }
 
-func (n *innerNode) deref() {
-	n.joinCounter.Add(-1)
-}
+func (n *innerNode) deref() { _ = "STUB: not implemented"; return }
 
-func (n *innerNode) setup() {
-	n.mu.Lock()
-	defer n.mu.Unlock()
-	n.state.Store(kNodeStateIdle)
-	for _, dep := range n.dependents {
-		if dep.Typ == nodeCondition {
-			continue
-		}
+func (n *innerNode) setup() { _ = "STUB: not implemented"; return }
 
-		n.ref()
-	}
-}
 func (n *innerNode) drop() {
+	_ = "STUB: not implemented"
 	// release every deps
-	for _, node := range n.successors {
-		if n.Typ != nodeCondition {
-			node.deref()
-		}
-	}
+	return
 }
 
 // precede sets a dependency: V depends on N, N must complete before V.
-func (n *innerNode) precede(v *innerNode) {
-	n.successors = append(n.successors, v)
-	v.dependents = append(v.dependents, n)
-}
+func (n *innerNode) precede(v *innerNode) { _ = "STUB: not implemented"; return }
 
 // hasCondPredecessor reports whether any predecessor of this node is a condition node.
-func (n *innerNode) hasCondPredecessor() bool {
-	for _, dep := range n.dependents {
-		if dep.Typ == nodeCondition {
-			return true
-		}
-	}
-	return false
-}
+func (n *innerNode) hasCondPredecessor() bool { _ = "STUB: not implemented"; return false }
 
-func newNode(name string) *innerNode {
-	if len(name) == 0 {
-		name = "N_" + strconv.Itoa(time.Now().Nanosecond())
-	}
-	return &innerNode{
-		name:        name,
-		state:       atomic.Int32{},
-		successors:  make([]*innerNode, 0),
-		dependents:  make([]*innerNode, 0),
-		mu:          &sync.Mutex{},
-		priority:    NORMAL,
-		joinCounter: atomic.Int32{},
-	}
-}
+func newNode(name string) *innerNode { _ = "STUB: not implemented"; return nil }

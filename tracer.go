@@ -1,7 +1,6 @@
 package gotaskflow
 
 import (
-	"encoding/json"
 	"io"
 	"sync"
 	"sync/atomic"
@@ -29,69 +28,20 @@ type chromeTraceEvent struct {
 	Args map[string]string `json:"args,omitempty"`
 }
 
-func newTracer() *tracer {
-	return &tracer{
-		events: make([]chromeTraceEvent, 0, 64),
-		start:  time.Now(),
-	}
-}
+func newTracer() *tracer { _ = "STUB: not implemented"; return nil }
 
 // AddEvent records a task execution event from the given span.
-func (t *tracer) AddEvent(s *span) {
-	t.mu.Lock()
-	defer t.mu.Unlock()
+func (t *tracer) AddEvent(s *span) { _ = "STUB: not implemented"; return }
 
-	ev := chromeTraceEvent{
-		Name: s.extra.name,
-		Cat:  string(s.extra.typ),
-		Ph:   "X",
-		Ts:   s.begin.Sub(t.start).Microseconds(),
-		Dur:  s.cost.Microseconds(),
-		Pid:  0,
-		Tid:  t.tidGen.Add(1),
-	}
+// Build args with optional parent and dependents
 
-	// Build args with optional parent and dependents
-	args := make(map[string]string)
-	if s.parent != nil {
-		args["parent"] = s.parent.extra.name
-	}
-	if len(s.dependents) > 0 {
-		// Store as comma-separated string for simplicity
-		deps := ""
-		for i, d := range s.dependents {
-			if i > 0 {
-				deps += ","
-			}
-			deps += d
-		}
-		args["dependents"] = deps
-	}
-	if len(args) > 0 {
-		ev.Args = args
-	}
+// Store as comma-separated string for simplicity
 
-	t.events = append(t.events, ev)
-}
-
-func (t *tracer) draw(w io.Writer) error {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-
-	encoder := json.NewEncoder(w)
-	encoder.SetIndent("", "  ")
-	return encoder.Encode(t.events)
-}
+func (t *tracer) draw(w io.Writer) error { _ = "STUB: not implemented"; return nil }
 
 // traceRecord is an immutable snapshot of task execution events produced by a tracer.
 // It represents the observed execution result of a TaskFlow run.
 type traceRecord []chromeTraceEvent
 
 // snapshot returns an immutable copy of all recorded trace events.
-func (t *tracer) snapshot() traceRecord {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	cp := make(traceRecord, len(t.events))
-	copy(cp, t.events)
-	return cp
-}
+func (t *tracer) snapshot() traceRecord { _ = "STUB: not implemented"; return *new(traceRecord) }

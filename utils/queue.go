@@ -19,137 +19,46 @@ type Queue[V any] struct {
 }
 
 // New constructs and returns a new Queue.
-func NewQueue[V any](threadSafe bool) *Queue[V] {
-	return &Queue[V]{
-		buf:   make([]*V, minQueueLen),
-		rw:    &sync.RWMutex{},
-		tsafe: threadSafe,
-	}
-}
+func NewQueue[V any](threadSafe bool) *Queue[V] { _ = "STUB: not implemented"; return nil }
 
 // Length returns the number of elements currently stored in the queue.
-func (q *Queue[V]) Len() int {
-	if q.tsafe {
-		q.rw.RLock()
-		defer q.rw.RUnlock()
-	}
-
-	return q.count
-}
+func (q *Queue[V]) Len() int { _ = "STUB: not implemented"; return 0 }
 
 // resizes the queue to fit exactly twice its current contents
 // this can result in shrinking if the queue is less than half-full
-func (q *Queue[V]) resize() {
-	newBuf := make([]*V, q.count<<1)
-
-	if q.tail > q.head {
-		copy(newBuf, q.buf[q.head:q.tail])
-	} else {
-		n := copy(newBuf, q.buf[q.head:])
-		copy(newBuf[n:], q.buf[:q.tail])
-	}
-
-	q.head = 0
-	q.tail = q.count
-	q.buf = newBuf
-}
+func (q *Queue[V]) resize() { _ = "STUB: not implemented"; return }
 
 // Add puts an element on the end of the queue.
-func (q *Queue[V]) Put(elem V) {
-	if q.tsafe {
-		q.rw.Lock()
-		defer q.rw.Unlock()
-	}
+func (q *Queue[V]) Put(elem V) { _ = "STUB: not implemented"; return }
 
-	if q.count == len(q.buf) {
-		q.resize()
-	}
-
-	q.buf[q.tail] = &elem
-	// bitwise modulus
-	q.tail = (q.tail + 1) & (len(q.buf) - 1)
-	q.count++
-}
+// bitwise modulus
 
 // Top returns the element at the head of the queue. This call panics
 // if the queue is empty.
-func (q *Queue[V]) Top() V {
-	if q.tsafe {
-		q.rw.RLock()
-		defer q.rw.RUnlock()
-	}
-
-	if q.count <= 0 {
-		panic("queue: Peek() called on empty queue")
-	}
-	return *(q.buf[q.head])
-}
+func (q *Queue[V]) Top() V { _ = "STUB: not implemented"; return *new(V) }
 
 // Get returns the element at index i in the queue. If the index is
 // invalid, the call will panic. This method accepts both positive and
 // negative index values. Index 0 refers to the first element, and
 // index -1 refers to the last.
-func (q *Queue[V]) Get(i int) V {
-	if q.tsafe {
-		q.rw.RLock()
-		defer q.rw.RUnlock()
-	}
+func (q *Queue[V]) Get(i int) V { _ = "STUB: not implemented"; return *new(V) }
 
-	// If indexing backwards, convert to positive index.
-	if i < 0 {
-		i += q.count
-	}
-	if i < 0 || i >= q.count {
-		panic("queue: Get() called with index out of range")
-	}
-	// bitwise modulus
-	return *(q.buf[(q.head+i)&(len(q.buf)-1)])
-}
+// If indexing backwards, convert to positive index.
+
+// bitwise modulus
 
 // Remove removes and returns the element from the front of the queue. If the
 // queue is empty, the call will panic.
-func (q *Queue[V]) Pop() V {
-	if q.tsafe {
-		q.rw.Lock()
-		defer q.rw.Unlock()
-	}
+func (q *Queue[V]) Pop() V { _ = "STUB: not implemented"; return *new(V) }
 
-	if q.count <= 0 {
-		panic("queue: Remove() called on empty queue")
-	}
-	ret := q.buf[q.head]
-	q.buf[q.head] = nil
-	// bitwise modulus
-	q.head = (q.head + 1) & (len(q.buf) - 1)
-	q.count--
-	// Resize down if buffer 1/4 full.
-	if len(q.buf) > minQueueLen && (q.count<<2) == len(q.buf) {
-		q.resize()
-	}
-	return *ret
-}
+// bitwise modulus
+
+// Resize down if buffer 1/4 full.
 
 // Remove removes and returns the element from the front of the queue. If the
 // queue is empty, the call will panic.
-func (q *Queue[V]) TryPop() (V, bool) {
-	if q.tsafe {
-		q.rw.Lock()
-		defer q.rw.Unlock()
-	}
+func (q *Queue[V]) TryPop() (V, bool) { _ = "STUB: not implemented"; return *new(V), false }
 
-	if q.count <= 0 {
-		var tmp V
-		return tmp, false
-	}
-	ret := q.buf[q.head]
-	q.buf[q.head] = nil
-	// bitwise modulus
-	q.head = (q.head + 1) & (len(q.buf) - 1)
-	q.count--
-	// Resize down if buffer 1/4 full.
-	if len(q.buf) > minQueueLen && (q.count<<2) == len(q.buf) {
-		q.resize()
-	}
+// bitwise modulus
 
-	return *ret, true
-}
+// Resize down if buffer 1/4 full.

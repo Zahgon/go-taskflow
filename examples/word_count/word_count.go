@@ -1,15 +1,9 @@
 package main
 
 import (
-	"bufio"
-	"encoding/json"
 	"fmt"
 	"log"
 	"os"
-	"path/filepath"
-	"runtime"
-	"sort"
-	"strings"
 
 	gotaskflow "github.com/noneback/go-taskflow"
 )
@@ -35,211 +29,23 @@ type MapReduce struct {
 	mapOutputs [][]string
 }
 
-func NewMapReduce(input string, cfg MRConfig) *MapReduce {
-	os.MkdirAll(cfg.TempDir, 0755)
-	return &MapReduce{
-		cfg:      cfg,
-		executor: gotaskflow.NewExecutor(uint(runtime.NumCPU())),
-		input:    input,
-	}
-}
-func (mr *MapReduce) Run() {
-	tf := gotaskflow.NewTaskFlow("wordcount")
-	mapper := make([][]int, mr.cfg.NumMappers)
-	// spilt doc
-	splitTask := tf.NewTask("split_input", func() {
-		chunks := splitString(mr.input, mr.cfg.ChunkSize)
-		for i, chunk := range chunks {
-			path := filepath.Join(mr.cfg.TempDir, fmt.Sprintf("input_%d.txt", i))
-			if err := os.WriteFile(path, []byte(chunk), 0644); err != nil {
-				log.Fatal(err)
-			}
-			mapper[i%mr.cfg.NumMappers] = append(mapper[i%mr.cfg.NumMappers], i)
-		}
-	})
+func NewMapReduce(input string, cfg MRConfig) *MapReduce { _ = "STUB: not implemented"; return nil }
 
-	mapTasks := make([]*gotaskflow.Task, mr.cfg.NumMappers)
-	mr.mapOutputs = make([][]string, mr.cfg.NumMappers)
+func (mr *MapReduce) Run() { _ = "STUB: not implemented"; return }
 
-	for i := 0; i < mr.cfg.NumMappers; i++ {
-		// scan input
-		idx := i
-		mapTasks[idx] = tf.NewTask(fmt.Sprintf("map_%d", idx), func() {
-			for _, val := range mapper[idx] {
-				mr.processMap(idx, val)
-			}
-		})
-	}
-	splitTask.Precede(mapTasks...)
+// spilt doc
 
-	reduceTasks := make([]*gotaskflow.Task, mr.cfg.NumReducers)
-	for r := 0; r < mr.cfg.NumReducers; r++ {
-		r := r
-		reduceTasks[r] = tf.NewTask(fmt.Sprintf("reduce_%d", r), func() {
-			log.Println("reduce:", r)
-			mr.processReduce(r)
-		})
-	}
+// scan input
 
-	for _, mapTask := range mapTasks {
-		mapTask.Precede(reduceTasks...)
-	}
+func (mr *MapReduce) processMap(mapID, inputID int) { _ = "STUB: not implemented"; return }
 
-	mergeTask := tf.NewTask("merge_results", mr.mergeResults)
-	for _, rt := range reduceTasks {
-		rt.Precede(mergeTask)
-	}
+func (mr *MapReduce) processReduce(reduceID int) { _ = "STUB: not implemented"; return }
 
-	if err := tf.Dump(os.Stdout); err != nil {
-		log.Fatal(err)
-	}
-	mr.executor.Run(tf).Wait()
-}
+func (mr *MapReduce) mergeResults() { _ = "STUB: not implemented"; return }
 
-func (mr *MapReduce) processMap(mapID, inputID int) {
-	inputPath := filepath.Join(mr.cfg.TempDir, fmt.Sprintf("input_%d.txt", inputID))
-	data, err := os.ReadFile(inputPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println(mapID, "process", inputPath)
+func splitString(s string, chunkSize int) []string { _ = "STUB: not implemented"; return nil }
 
-	intermediate := make([]map[string]int, mr.cfg.NumReducers)
-	for i := range intermediate {
-		intermediate[i] = make(map[string]int)
-	}
-
-	scanner := bufio.NewScanner(strings.NewReader(string(data)))
-	scanner.Split(bufio.ScanWords)
-
-	for scanner.Scan() {
-		word := scanner.Text()
-		r := hash(word) % mr.cfg.NumReducers
-		intermediate[r][word]++
-	}
-
-	outputs := make([]string, mr.cfg.NumReducers)
-	for r := 0; r < mr.cfg.NumReducers; r++ {
-		fpath := filepath.Join(mr.cfg.TempDir, fmt.Sprintf("map-%d-reduce-%d.json", mapID, r))
-		file, err := os.OpenFile(fpath, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
-		if err != nil {
-			log.Fatal(err)
-		}
-		defer file.Close()
-
-		enc := json.NewEncoder(file)
-		for word, count := range intermediate[r] {
-			enc.Encode(WordCount{word, count})
-		}
-		outputs[r] = fpath
-	}
-	mr.mapOutputs[mapID] = outputs
-}
-
-func (mr *MapReduce) processReduce(reduceID int) {
-	var intermediate []WordCount
-
-	for m := 0; m < mr.cfg.NumMappers; m++ {
-		fpath := filepath.Join(mr.cfg.TempDir, fmt.Sprintf("map-%d-reduce-%d.json", m, reduceID))
-		file, err := os.Open(fpath)
-		if err != nil {
-			continue
-		}
-		defer file.Close()
-
-		dec := json.NewDecoder(file)
-		for dec.More() {
-			var wc WordCount
-			if err := dec.Decode(&wc); err != nil {
-				log.Fatal(err)
-			}
-			intermediate = append(intermediate, wc)
-		}
-	}
-
-	results := make(map[string]int)
-	for _, item := range intermediate {
-		results[item.Key] += item.Value
-	}
-
-	outputPath := filepath.Join(mr.cfg.TempDir, fmt.Sprintf("reduce-out-%d.txt", reduceID))
-	file, err := os.Create(outputPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer file.Close()
-
-	for word, count := range results {
-		fmt.Fprintf(file, "%s\t%d\n", word, count)
-	}
-}
-
-func (mr *MapReduce) mergeResults() {
-	var finalResults map[string]int = make(map[string]int)
-
-	for r := 0; r < mr.cfg.NumReducers; r++ {
-		path := filepath.Join(mr.cfg.TempDir, fmt.Sprintf("reduce-out-%d.txt", r))
-		file, err := os.Open(path)
-		if err != nil {
-			continue
-		}
-		defer file.Close()
-
-		scanner := bufio.NewScanner(file)
-		for scanner.Scan() {
-			var word string
-			var count int
-			fmt.Sscanf(scanner.Text(), "%s\t%d", &word, &count)
-			finalResults[word] += count
-		}
-	}
-
-	keys := make([]string, 0, len(finalResults))
-	for k := range finalResults {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-
-	outputFile, err := os.Create(mr.cfg.OutputPath)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer outputFile.Close()
-
-	for _, word := range keys {
-		fmt.Fprintf(outputFile, "%s\t%d\n", word, finalResults[word])
-	}
-}
-
-func splitString(s string, chunkSize int) []string {
-	var chunks []string
-	for len(s) > 0 {
-		if len(s) < chunkSize {
-			chunks = append(chunks, s)
-			break
-		}
-		chunk := s[:chunkSize]
-		if lastSpace := strings.LastIndex(chunk, " "); lastSpace != -1 {
-			chunk = chunk[:lastSpace]
-			s = s[lastSpace+1:]
-		} else {
-			s = s[chunkSize:]
-		}
-		chunks = append(chunks, chunk)
-	}
-	return chunks
-}
-
-func hash(s string) int {
-	h := 0
-	for _, c := range s {
-		h = 31*h + int(c)
-	}
-	if h < 0 {
-		h = -h
-	}
-	return h
-}
+func hash(s string) int { _ = "STUB: not implemented"; return 0 }
 
 func main() {
 	log.SetFlags(log.Llongfile)
